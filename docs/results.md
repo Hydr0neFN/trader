@@ -1,7 +1,7 @@
 # Results and retirement
 
-Alpaca paper account, $100,000 start, 2026-04-14 to the 2026-10-09 close (120
-trading days). Final equity, cash and the 24 open positions were verified
+Alpaca paper account, $100,000 start, 2026-04-14 to the 2026-10-09 close (125
+NYSE sessions, hence 124 daily returns). Final equity, cash and the 24 open positions were verified
 against Alpaca on 2026-10-10.
 
 | Metric | Result |

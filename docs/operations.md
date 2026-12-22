@@ -61,7 +61,7 @@ That quota meters compute and resets **weekly**, so exhausting it returns a mult
 Any agy failure falls back to the API chain automatically.
 When DeepSeek is also enabled, agy is the second leg, tried only after DeepSeek fails.
 
-Tunables: `AGY_MODEL` (default `Gemini 3.8 Flash (High)`), `AGY_BIN`, `AGY_TIMEOUT`.
+Tunables: `AGY_MODEL` (default `Gemini 4 Hydrogen (High)` since 2026-11-15; the run itself used `Gemini 3.8 Flash (High)` and earlier models), `AGY_BIN`, `AGY_TIMEOUT`.
 
 ## Quota valve
 

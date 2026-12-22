@@ -2,44 +2,41 @@
 
 # trader
 
-一套用多個 LLM 對美股做**模擬交易**的機器人。它照 cron 排程在開盤時間跑，分析約 50 檔 S&P 500 大型股，再透過 Alpaca 下模擬單。現在已經退役，這個儲存庫留下來當紀錄。
+我把幾個語言模型串起來，讓它們在模擬帳戶裡挑美股，跑了半年，再跟單純買 SPY 比。125 個交易日下來，機器人 **+7.06%**，SPY **+12.68%**。2026-10-10 我把它收掉了。
 
-> **狀態：已於 2026-10-10 退役。** 機器人已經停止運作，本儲存庫僅作為紀錄保留。位於 trader.hydr0negnetwork.de 的即時儀表板已改為靜態的退役說明頁。模擬倉位是**凍結而非平倉**。姊妹專案 [DOWTrade](https://github.com/Hydr0neFN/DOWTrade) **並未**退役，仍在運行中。
+> **僅限模擬交易。** 每一筆單都送到 Alpaca 的模擬端點（`paper=True`），不動真錢，也不敢說能賺錢。實驗已經結束，這個 repo 留著當紀錄；姊妹機器人 [DOWTrade](https://github.com/Hydr0neFN/DOWTrade) 也停了。
 
-> **僅限模擬交易。** 所有交易都走 Alpaca 的模擬端點（`paper=True`）。不會動到真錢。它也不保證會賺錢，只是拿來做研究的雛形。
+## 這是實力嗎？
 
-## 總覽
+<img src="docs/img/alpha-interval.png" width="760" alt="相對 SPY 的年化 alpha 是 +3.9%，95% 信賴區間 -18.3% 到 +26.1%，跟 0 分不出來">
 
-| 項目 | 內容 |
-|------|------|
-| 問題 | 多個 LLM 湊成的組合，跟買入持有 SPY 相比，在 120 個交易日裡實際會跑出什麼結果 |
-| 做了什麼 | 一套 cron 驅動的模擬交易流程：行情與新聞、分析師集成、情緒檢查、Claude 風險關卡、Alpaca 模擬下單 |
-| 結果 | 120 個交易日 +7.06%（$100,000 變成 $107,064.60），同期 SPY +12.68%，相差 -5.62 個百分點；alpha 的年化 95% 信賴區間從 -18.3% 到 +26.1% |
-| 技術 | Python、Alpaca、yfinance、DeepSeek / agy / Gemini、Claude Agent SDK、Cloudflare Workers AI、Flask |
-| 狀態 | 2026-10-10 退役；倉位凍結，沒有平倉 |
+分不出來。迴歸得到 beta 0.417、alpha 年化 +3.9%、t = 0.35，信賴區間大大跨過 0。這麼小的優勢要做到 t = 2，得實跑大約 16 年，這是我停掉它的主因。單看帳面它也落後：夏普值 1.55，SPY 是 2.08；最大回撤倒是比較小（-3.64% 對 -4.49%）。
 
-## 運作方式
+## 錢從哪裡來
 
-每一輪把一批股票代碼送進同一條鏈：
+<img src="docs/img/pnl-by-exit.png" width="760" alt="移動停損賺 $15,857，強制停損賠 $12,610，AI 決定的出場是虧的">
 
+損益主要由兩條機械式停損決定。模型自己決定的出場（減碼和全部賣出）兩項都是虧的。完整結果表、資料缺口和心得在 [docs/results.zh-TW.md](docs/results.zh-TW.md)。
+
+## 每 30 分鐘跑一輪
+
+```mermaid
+flowchart TD
+    D["49 檔大型股：價格與新聞標題"] --> A["分析師：BUY / SELL / HOLD<br/>DeepSeek，其次 agy，再其次 Gemini API"]
+    A -- "BUY 或 SELL" --> S["情緒檢查：只擋直接衝突<br/>Hugging Face，其次 Cloudflare"]
+    S --> R["風險關卡：Claude"]
+    R --> X["Alpaca 模擬下單"]
+    P["持有中的部位"] --> K["程式強制執行的停損與移動停損"]
+    P --> E["出場分析師，再過 Claude 出場關卡"]
+    K --> X
+    E --> X
 ```
-cron: every 30 min, 9:30-16:00 ET, weekdays
-  -> market data + news     yfinance, Alpaca news API
-  -> analyst                DeepSeek -> agy -> Gemini API chain
-  -> sentiment              DeepSeek (Hugging Face) -> Cloudflare Workers AI
-  -> risk gate              Claude Sonnet (exits) / Haiku (buy screen)
-  -> execution              Alpaca paper order, hard stop + trailing stop
-  -> exit analysis          exit analyst + Claude exit-risk gate
-```
 
-- 分析師回傳 BUY、SELL 或 HOLD，附上信心度與理由。
-- 情緒這一段只有在跟分析師直接衝突時才會擋單。
-- 提示詞規則禁止分析師在沒有新聞標題時自己編新聞。
-- 完整流程、模型名稱、後備順序與可調參數在 [docs/pipeline.zh-TW.md](docs/pipeline.zh-TW.md)。
+股票代碼每 10 檔一批送給分析師，提示詞裡禁止它在沒有新聞標題時自己編新聞。HOLD 根本不會走到 Claude 那一關，所以關卡擋得住不該做的出場，抓不到漏掉的出場。模型、備援順序和開關在 [docs/pipeline.zh-TW.md](docs/pipeline.zh-TW.md)。
 
-## 安全防護機制（獨立於 LLM）
+## 模型碰不到的部分
 
-停損、倉位與現金上限都由程式碼執行，不交給 LLM。
+停損和現金上限寫在程式裡。下表是 `trader.py` 的預設值；實際運行的機器人用 `.env` 改掉了其中幾項（收掉時手上有 24 個部位）。
 
 <!-- RAILS:START -->
 | 防護機制 | 預設值 | 環境變數覆寫 |
@@ -55,21 +52,18 @@ cron: every 30 min, 9:30-16:00 ET, weekdays
 | 分析師信心度門檻 | 70% | —（寫死） |
 <!-- RAILS:END -->
 
-這張表由 `tools/readme_rails.py` 從 `trader.py` 產生；提交前先跑 `--check`（有漂移就 exit 1），要重新產生則用 `--write`。信心度門檻、現金防護與移動停損的運作方式在 [docs/safety-rails.zh-TW.md](docs/safety-rails.zh-TW.md)。
+這張表由 `tools/readme_rails.py` 用 `ast` 從 `trader.py` 產生，`--check` 發現不一致就失敗。會做這支工具，是因為手抄的舊數字一再出現。現金防護和移動停損的細節在 [docs/safety-rails.zh-TW.md](docs/safety-rails.zh-TW.md)。
 
-## 結果與退役
+## 踩過的坑
 
-- **症狀。** 2026-04-14 到 2026-10-09 收盤，機器人報酬 +7.06%，同期 SPY +12.68%，一樣是 120 個交易日。
-- **量測。** 日報酬迴歸（n=124）得到 beta 0.417、alpha 年化 +3.9%、t = 0.35。95% 信賴區間是年化 [-18.3%, +26.1%]，估計值跟 0 看不出差別。要在 t=2 證明 alpha，需要約 16 年。
-- **原因。** 風險調整後也落後（夏普值 1.55 對 2.08）。LLM 這條路只有維護成本，沒有研究回報；另外有四種機制讓機器人偏向不作為（失敗時一律 HOLD、關卡採 fail-closed 等）。
-- **處理。** 擁有者於 2026-10-10 決定退役。倉位凍結，沒有平倉，儲存庫留下來當紀錄。
-- **仍未解。** 在實際可行的時間內，這個研究問題不會有答案。
+- 情緒檢查原本的備援是四個 Hugging Face 模型。額度一用完，四個一起回 402，所以現在備援換到另一家供應商。
+- LLM 輸出降級時沒有警報，整段情緒檢查掛了五天都沒人發現。現在 `healthcheck.py` 會通知。
+- 有四個設計讓機器人傾向什麼都不做：失敗就 HOLD、關卡 fail-closed 等等。
+- 資料缺口：舊 Pi 在 2026-06-30 到 2026-07-13 中斷過（7 個交易日，部位原封不動），2026-08-26 也沒有執行。
 
-完整結果表、資料說明與退役原因在 [docs/results.zh-TW.md](docs/results.zh-TW.md)。
+## 怎麼跑
 
-## 建置與執行
-
-*歷史紀錄：機器人已退役，不再排程執行。以下步驟記錄的是它當時的執行方式。*
+現在沒有排程了。要用自己的模擬帳戶手動跑：
 
 ```bash
 pip install -r requirements.txt
@@ -77,31 +71,8 @@ cp .env.example ~/.env        # fill in your keys
 python3 trader.py
 ```
 
-腳本會自行限制在 9:30-16:00 ET 的開盤時間內，並透過 Alpaca 的 clock 端點跳過休假日，市場休市時就提早結束。金鑰、選用供應商與 cron／healthcheck 的設定在 [docs/operations.zh-TW.md](docs/operations.zh-TW.md)。
-
-## 專案結構
-
-```
-trader.py              # main pipeline (data → analyst → sentiment → risk → execute → exit)
-llm_cost_report.py     # read-only summary of trade_logs/llm_calls.jsonl
-tools/readme_rails.py  # derives the safety-rail table from trader.py (--check / --write)
-healthcheck.py         # run-freshness + degraded-LLM + DeepSeek-down check, notifies via ntfy / webhook / email
-requirements.txt
-dashboard/
-  app.py               # Flask dashboard
-  i18n.py              # zh-TW / EN string table (shared byte-for-byte with DOWTrade)
-  static/theme.css
-  templates/           # overview, decisions, history + _lang_switch, _positions_table
-.env.example           # credential template (real keys live in ~/.env, never committed)
-```
-
-## 限制與未解項目
-
-- 績效落後買入持有 SPY 5.6 個百分點，風險調整後也落後（夏普值 1.55 對 2.08）。
-- 缺口：2026-06-30 到 2026-07-13 是舊 Pi 的中斷（7 個交易日，倉位維持不動），2026-08-26 則沒有執行。
-- 2026-10-09 以降級狀態執行（agy 額度用完，退回 Gemini flash-lite）。排除該日後結果是 +6.27%，對照 SPY +12.01%，主要結論不變。
-- 這是模擬帳戶，24 檔凍結的持倉仍會持續按市價重估。
+美東 9:30 到 16:00 以外、或休市日，程式會直接結束。金鑰、cron、healthcheck 和 Flask 儀表板見 [docs/operations.zh-TW.md](docs/operations.zh-TW.md)。
 
 ## 授權
 
-MIT 授權，詳見 [LICENSE](LICENSE)。
+MIT，詳見 [LICENSE](LICENSE)。

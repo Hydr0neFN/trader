@@ -27,7 +27,7 @@ token 只需要 **Account > Workers AI > Read** 權限。
 ## 透過訂閱使用 Claude Sonnet（選用）
 
 這樣風險／出場關卡會改用 Claude Agent SDK 跑 Claude **Sonnet**。
-用的是您 **Claude Pro 方案內含的額度**，不是按量計費的 Haiku API token。
+用的是你的 **Claude Pro 方案內含的額度**，不是按量計費的 Haiku API token。
 加上 `CLAUDE_CODE_OAUTH_TOKEN`（用 `claude setup-token` 取得）就會啟用。
 
 可調整的參數：`CLAUDE_SDK_FOR`（`exits` [預設] | `all` | `none`）與 `CLAUDE_SDK_MODEL`（預設 `sonnet`）。
@@ -61,12 +61,12 @@ DeepSeek 掛掉時，機器人只少了第一段。
 只要 agy 出任何問題，就會自動退回 API 鏈。
 DeepSeek 也啟用時，agy 是第二段，DeepSeek 失敗後才會輪到它。
 
-可調整的參數：`AGY_MODEL`（預設 `Gemini 3.8 Flash (High)`）、`AGY_BIN`、`AGY_TIMEOUT`。
+可調整的參數：`AGY_MODEL`（2026-11-15 起預設 `Gemini 4 Hydrogen (High)`；實際運行期間用的是 `Gemini 3.8 Flash (High)` 與更早的模型）、`AGY_BIN`、`AGY_TIMEOUT`。
 
 ## 額度閥
 
 *選用。* 設定 `EXIT_GATE=1` 後，LLM 出場檢視只會針對股價低於 5 日均線的部位。
-在 19,654 筆歷史檢視上實測，這樣可以省下約 65% 的出場分析師呼叫，同時仍能找出 73% 實際執行的出場。
+拿 19,654 筆歷史檢視紀錄實測，這樣可以省下約 65% 的出場分析師呼叫，同時仍能找出 73% 實際執行的出場。
 市場資料不能用時，它會放行（fail open）。
 預設是關的：只有瓶頸在額度、準確度還夠用的時候，這筆取捨才划算。
 
@@ -97,7 +97,7 @@ python3 trader.py
 ## Healthcheck
 
 `healthcheck.py` 請用同樣的頻率排程。
-它刻意放在外面：當初促成它的那次故障，是 `trader.py` 在 *import* 階段就崩了，任何程式內的防護都來不及跑。
+它刻意獨立在主程式之外：當初促成它的那次故障，是 `trader.py` 在 *import* 階段就崩了，任何程式內的防護都來不及跑。
 所以唯一可靠的訊號，就是最近有沒有一輪跑完。
 
 它有兩個彼此獨立的警報：
@@ -106,7 +106,7 @@ python3 trader.py
 - **Degraded（降級）**：這一輪有跑完，但整條情緒分析鏈都失敗，每檔股票都被評成 NEUTRAL/0。
 
 降級警報有頻率限制。
-它刻意不動停滯標記，也不影響結束碼，因為機器人還活著，只是在盲飛。
+它刻意不動停滯標記，也不影響結束碼，因為機器人還活著，只是瞎跑。
 
 ```cron
 */30 9-15 * * 1-5 HEALTHCHECK_NTFY_TOPIC=your-topic /usr/bin/python3 /path/to/healthcheck.py
@@ -175,9 +175,9 @@ python3 /path/to/healthcheck.py --test-email
 寄信失敗時，會在 `healthcheck.log` 記成 `EMAIL_FAIL <error>`（絕不會記密碼）。
 如果 ntfy 或 webhook 收下了警報，就算送達。
 
-## 不支援 ntfy 的電子郵件
+## ntfy 的電子郵件功能不能用
 
-不支援匿名的 ntfy 電子郵件。
+ntfy 不支援匿名寄送電子郵件。
 ntfy.sh 會用 HTTP 400（`anonymous email sending is not allowed`）拒絕 `Email:` 標頭，連推播也一起丟掉。
 所以 `HEALTHCHECK_NTFY_EMAIL` 已經不存在了。
 請改用 SMTP 設定檔。

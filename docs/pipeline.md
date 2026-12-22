@@ -8,7 +8,7 @@ batch:
    confidence + reasoning. With `USE_DEEPSEEK=1` it asks DeepSeek V4.1 Flash first,
    through a local reverse proxy (see [DeepSeek via deeperseeker](operations.md));
    then agy (`USE_AGY_GEMINI=1`, a Gemini subscription); then the Gemini API, which
-   walks a model-priority chain (`gemini-3.8-flash` → `gemini-3.6-flash` → … →
+   walks a model-priority chain (`gemini-4-hydrogen`, added after retirement, → `gemini-3.8-flash` → `gemini-3.6-flash` → … →
    `gemini-3.1-flash-lite`) so it degrades gracefully when a model is quota-gated.
    Each decision stores the model that answered it: `ds:v4.1flash`,
    `agy:Gemini 3.8 Flash (High)`, `gemini-…`, or `none` for a failed batch.

@@ -1,0 +1,19 @@
+{
+ "alpha": {
+  "source": "docs/results.md: daily regression of bot returns on SPY, n=124, 2026-04-14 to 2026-10-09",
+  "point": 3.9,
+  "low": -18.3,
+  "high": 26.1,
+  "t": 0.35
+ },
+ "exits": {
+  "source": "docs/results.md: P&L by exit type, same window",
+  "usd": {
+   "trailing stop": 15857,
+   "signal sell": 2656,
+   "AI trim": -117,
+   "AI exit": -1345,
+   "hard stop": -12610
+  }
+ }
+}
