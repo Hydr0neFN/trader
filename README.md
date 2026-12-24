@@ -10,7 +10,7 @@ I let a chain of language models pick US stocks in a paper account for six month
 
 <img src="docs/img/alpha-interval.png" width="760" alt="Alpha against SPY is +3.9% a year with a 95% interval from -18.3% to +26.1%, so it cannot be told apart from zero">
 
-No way to tell. The regression gives beta 0.417 and alpha +3.9% a year at t = 0.35, and the interval straddles zero by a wide margin. Showing an edge of that size at t = 2 would take about 16 years of live running, which is the main reason I stopped. On the plain numbers it also trailed: Sharpe 1.55 against SPY's 2.08, with a smaller maximum drawdown (-3.64% against -4.49%).
+No way to tell. The regression gives beta 0.417 and alpha +3.9% a year at t = 0.35, and the interval straddles zero by a wide margin. Showing an edge of that size at t = 2 would take about 16 years of live running. I stopped because only limited Gemini quota was available at the time. On the plain numbers it also trailed: Sharpe 1.55 against SPY's 2.08, with a smaller maximum drawdown (-3.64% against -4.49%).
 
 ## Where the money came from
 

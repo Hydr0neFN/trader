@@ -35,15 +35,15 @@ Notes on the data:
 
 ## Why it was retired
 
-The owner's decision, 2026-10-10:
+The owner's decision, 2026-10-10. The bot was halted because only limited Gemini
+quota was available at that time, and it used that up (~320 calls/day). The rest of
+the picture at retirement:
 
-1. **The research question is unanswerable on any useful timescale.** Proving
-   alpha would take about 16 years of live running.
+1. **Proving alpha would take about 16 years of live running.**
 2. **It underperformed buy-and-hold SPY by 5.6 pp** with lower beta; risk-adjusted
    it also trailed (Sharpe 1.55 vs 2.08).
-3. **The LLM path was a maintenance cost with no research return.** It drained the
-   owner's main-account Gemini quota (~320 calls/day), and the provider chain kept
-   degrading (Hugging Face credits, agy quota, DeepSeek-proxy ban risk).
+3. **The LLM path was a maintenance cost with no research return.** The provider
+   chain kept degrading (Hugging Face credits, agy quota, DeepSeek-proxy ban risk).
 
 ## What it taught
 
