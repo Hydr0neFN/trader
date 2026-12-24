@@ -52,9 +52,9 @@ Stops and cash limits are code. These are the defaults in `trader.py`; the runni
 | Analyst confidence floor | 70% | — (hardcoded) |
 <!-- RAILS:END -->
 
-`tools/readme_rails.py` generates this table from `trader.py` with `ast`; `--check` fails on drift. I built it after stale hand-copied numbers kept showing up. The cash guard and trailing stop are explained in [docs/safety-rails.md](docs/safety-rails.md).
+`tools/readme_rails.py` generates this table from `trader.py` with `ast`; `--check` fails on drift. It replaces hand-copied numbers, which repeatedly went stale. The cash guard and trailing stop are explained in [docs/safety-rails.md](docs/safety-rails.md).
 
-## Things that bit me
+## Faults found in operation
 
 - The sentiment fallback was four Hugging Face models. One empty credit balance returned 402 for all of them, so it now falls back to a different provider.
 - With no alert on degraded LLM output, a total sentiment failure went unnoticed for five days. `healthcheck.py` now alerts on it.
