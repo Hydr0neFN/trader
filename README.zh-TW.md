@@ -52,9 +52,9 @@ flowchart TD
 | 分析師信心度門檻 | 70% | —（寫死） |
 <!-- RAILS:END -->
 
-這張表由 `tools/readme_rails.py` 用 `ast` 從 `trader.py` 產生，`--check` 發現不一致就失敗。會做這支工具，是因為手抄的舊數字一再出現。現金防護和移動停損的細節在 [docs/safety-rails.zh-TW.md](docs/safety-rails.zh-TW.md)。
+這張表由 `tools/readme_rails.py` 用 `ast` 從 `trader.py` 產生，`--check` 發現不一致就失敗。手抄的數字很容易跟程式脫節，所以寫了這支工具自動產生。現金防護和移動停損的細節在 [docs/safety-rails.zh-TW.md](docs/safety-rails.zh-TW.md)。
 
-## 踩過的坑
+## 上線後抓到的問題
 
 - 情緒檢查原本的備援是四個 Hugging Face 模型。額度一用完，四個一起回 402，所以現在備援換到另一家供應商。
 - LLM 輸出降級時沒有警報，整段情緒檢查掛了五天都沒人發現。現在 `healthcheck.py` 會通知。
